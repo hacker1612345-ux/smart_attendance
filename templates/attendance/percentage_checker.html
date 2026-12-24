@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Percentage Checker{% endblock %}
+{% block page_title %}Attendance Percentage &amp; {{ thresholds.min_eligibility_percent|int }}% Eligibility Checker{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small">Search Student</label>
+                <input type="text" name="search" class="form-control form-control-sm" placeholder="Name, ID, Roll No..." value="{{ filters.search or '' }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Course</label>
+                <select name="course_id" class="form-select form-select-sm">
+                    <option value="">All Courses</option>
+                    {% for c in courses %}
+                    <option value="{{ c.id }}" {% if filters.course_id == c.id %}selected{% endif %}>{{ c.code }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Class</label>
+                <select name="class_id" class="form-select form-select-sm">
+                    <option value="">All Classes</option>
+                    {% for cls in classes %}
+                    <option value="{{ cls.id }}" {% if filters.class_id == cls.id %}selected{% endif %}>{{ cls.name }} ({{ cls.section }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Semester</label>
+                <select name="semester_id" class="form-select form-select-sm">
+                    <option value="">All Semesters</option>
+                    {% for s in semesters %}
+                    <option value="{{ s.id }}" {% if filters.semester_id == s.id %}selected{% endif %}>{{ s.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Subject (Optional)</label>
+                <select name="subject_id" class="form-select form-select-sm">
+                    <option value="">Overall (All Subjects)</option>
+                    {% for subj in subjects %}
+                    <option value="{{ subj.id }}" {% if filters.subject_id == subj.id %}selected{% endif %}>{{ subj.code }} - {{ subj.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-primary btn-sm w-100">Check</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Eligibility Results ({{ records|length }} Students)</span>
+        <div class="d-flex gap-2 small">
+            <span class="badge bg-success">Eligible (&ge;{{ thresholds.min_eligibility_percent|int }}%)</span>
+            <span class="badge bg-warning text-dark">Low ({{ thresholds.critical_attendance_percent|int }}-{{ (thresholds.min_eligibility_percent - 0.1)|round(1) }}%)</span>
+            <span class="badge bg-danger">Critical (&lt;{{ thresholds.critical_attendance_percent|int }}%)</span>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Roll No</th>
+                    <th>Student Name</th>
+                    <th>Class</th>
+                    <th>Total Classes</th>
+                    <th>Present</th>
+                    <th>Absent</th>
+                    <th>Percentage</th>
+                    <th>Eligibility Status</th>
+                    <th>Classes Needed (75%)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in records %}
+                <tr>
+                    <td class="fw-semibold">{{ r.student.roll_number }}</td>
+                    <td>
+                        <a href="{{ url_for('students.profile', id=r.student.id) }}" class="fw-medium text-decoration-none">
+                            {{ r.student.full_name }}
+                        </a>
+                        <div class="small text-muted">{{ r.student.student_id }}</div>
+                    </td>
+                    <td class="small">{{ r.student.classroom.name if r.student.classroom else '-' }}</td>
+                    <td>{{ r.total_classes }}</td>
+                    <td class="text-success fw-semibold">{{ r.present_classes }}</td>
+                    <td class="text-danger">{{ r.absent_classes }}</td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="progress flex-grow-1" style="height: 6px; min-width: 60px;">
+                                <div class="progress-bar bg-{{ r.badge }}" style="width: {{ r.percentage }}%"></div>
+                            </div>
+                            <span class="fw-bold small">{{ r.percentage }}%</span>
+                        </div>
+                    </td>
+                    <td><span class="badge bg-{{ r.badge }}">{{ r.status }}</span></td>
+                    <td>
+                        {% if r.classes_needed > 0 %}
+                        <span class="badge bg-warning-subtle text-warning border border-warning">+{{ r.classes_needed }} consecutive</span>
+                        {% else %}
+                        <span class="text-success small"><i class="bi bi-check-circle-fill"></i> Met</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="9" class="text-center text-muted py-4">No student attendance records found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
