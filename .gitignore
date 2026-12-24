@@ -1,0 +1,24 @@
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Python cache & tests
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Environment variables & secrets
+.env
+.env.*
+
+# Local SQLite database (auto-created on first run)
+instance/*.db
+instance/*.sqlite
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
