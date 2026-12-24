@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Reports & Analytics{% endblock %}
+{% block page_title %}Attendance Reports &amp; Exports{% endblock %}
+
+{% block content %}
+<div class="card mb-4 no-print">
+    <div class="card-header">Report Filters &amp; Type</div>
+    <div class="card-body">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-medium">Report Type</label>
+                <select name="report_type" class="form-select form-select-sm">
+                    <option value="overall" {% if report_type == 'overall' %}selected{% endif %}>Overall Attendance Report</option>
+                    <option value="daily" {% if report_type == 'daily' %}selected{% endif %}>Daily Attendance Report</option>
+                    <option value="weekly" {% if report_type == 'weekly' %}selected{% endif %}>Weekly Attendance Report</option>
+                    <option value="monthly" {% if report_type == 'monthly' %}selected{% endif %}>Monthly Attendance Report</option>
+                    <option value="student_wise" {% if report_type == 'student_wise' %}selected{% endif %}>Student-wise Attendance Report</option>
+                    <option value="subject_wise" {% if report_type == 'subject_wise' %}selected{% endif %}>Subject-wise Attendance Report</option>
+                    <option value="class_wise" {% if report_type == 'class_wise' %}selected{% endif %}>Class-wise Attendance Report</option>
+                    <option value="low_attendance" {% if report_type == 'low_attendance' %}selected{% endif %}>Low Attendance Report (&lt;75%)</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Academic Year</label>
+                <select name="academic_year_id" class="form-select form-select-sm">
+                    <option value="">All Years</option>
+                    {% for ay in academic_years %}
+                    <option value="{{ ay.id }}" {% if filters.get('academic_year_id')|int == ay.id %}selected{% endif %}>{{ ay.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Course</label>
+                <select name="course_id" class="form-select form-select-sm">
+                    <option value="">All Courses</option>
+                    {% for c in courses %}
+                    <option value="{{ c.id }}" {% if filters.get('course_id')|int == c.id %}selected{% endif %}>{{ c.code }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Class</label>
+                <select name="class_id" class="form-select form-select-sm">
+                    <option value="">All Classes</option>
+                    {% for cls in classes %}
+                    <option value="{{ cls.id }}" {% if filters.get('class_id')|int == cls.id %}selected{% endif %}>{{ cls.name }} ({{ cls.section }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">Subject</label>
+                <select name="subject_id" class="form-select form-select-sm">
+                    <option value="">All Subjects</option>
+                    {% for subj in subjects %}
+                    <option value="{{ subj.id }}" {% if filters.get('subject_id')|int == subj.id %}selected{% endif %}>{{ subj.code }} - {{ subj.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Semester</label>
+                <select name="semester_id" class="form-select form-select-sm">
+                    <option value="">All Semesters</option>
+                    {% for s in semesters %}
+                    <option value="{{ s.id }}" {% if filters.get('semester_id')|int == s.id %}selected{% endif %}>{{ s.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">Student (Student-wise)</label>
+                <select name="student_id" class="form-select form-select-sm">
+                    <option value="">All Students</option>
+                    {% for stu in students %}
+                    <option value="{{ stu.id }}" {% if filters.get('student_id')|int == stu.id %}selected{% endif %}>{{ stu.roll_number }} - {{ stu.full_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Date From</label>
+                <input type="date" name="date_from" class="form-control form-control-sm" value="{{ filters.get('date_from', '') }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Date To</label>
+                <input type="date" name="date_to" class="form-control form-control-sm" value="{{ filters.get('date_to', '') }}">
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm flex-grow-1"><i class="bi bi-funnel me-1"></i> Generate</button>
+                <a href="{{ url_for('reports.index') }}" class="btn btn-light btn-sm">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="fw-bold">{{ title }} <span class="badge bg-light text-dark border ms-1">{{ rows|length }} rows</span></span>
+        <div class="d-flex flex-wrap gap-2 no-print">
+            <a href="{{ url_for('reports.export', format='pdf', **filters) }}" class="btn btn-sm btn-danger">
+                <i class="bi bi-file-earmark-pdf me-1"></i> Export PDF
+            </a>
+            <a href="{{ url_for('reports.export', format='excel', **filters) }}" class="btn btn-sm btn-success">
+                <i class="bi bi-file-earmark-excel me-1"></i> Export Excel
+            </a>
+            <a href="{{ url_for('reports.export', format='csv', **filters) }}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-filetype-csv me-1"></i> Export CSV
+            </a>
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="window.print()">
+                <i class="bi bi-printer me-1"></i> Print Report
+            </button>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    {% for h in headers %}
+                    <th>{{ h }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr>
+                    {% for cell in row %}
+                    <td>{{ cell }}</td>
+                    {% endfor %}
+                </tr>
+                {% else %}
+                <tr><td colspan="{{ headers|length }}" class="text-center text-muted py-4">No records found for the selected filters.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
