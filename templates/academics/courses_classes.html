@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% block title %}Courses & Classes{% endblock %}
+{% block page_title %}Courses, Classes, Academic Years &amp; Semesters{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    {% if current_user.is_admin %}
+    <!-- Academic Years & Semesters -->
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">Add Academic Year</div>
+            <div class="card-body">
+                <form method="POST" class="row g-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="entity" value="academic_year">
+                    <div class="col-md-4"><input type="text" name="name" class="form-control" placeholder="e.g. 2026-2027" required></div>
+                    <div class="col-md-4"><input type="date" name="start_date" class="form-control" required></div>
+                    <div class="col-md-4"><input type="date" name="end_date" class="form-control" required></div>
+                    <div class="col-12 d-flex justify-content-between align-items-center mt-2">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="is_current" id="isCurrentAY">
+                            <label class="form-check-label small" for="isCurrentAY">Set as Current Academic Year</label>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-primary">Add Year</button>
+                    </div>
+                </form>
+                <hr>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for ay in academic_years %}
+                    <span class="badge {{ 'bg-success' if ay.is_current else 'bg-light text-dark border' }} p-2">
+                        {{ ay.name }} {% if ay.is_current %}(Current){% endif %}
+                    </span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">Add Semester</div>
+            <div class="card-body">
+                <form method="POST" class="row g-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="entity" value="semester">
+                    <div class="col-md-4"><input type="text" name="name" class="form-control" placeholder="Semester 3" required></div>
+                    <div class="col-md-3"><input type="number" name="number" class="form-control" placeholder="No. (3)" min="1" max="12" required></div>
+                    <div class="col-md-5">
+                        <select name="academic_year_id" class="form-select" required>
+                            {% for ay in academic_years %}
+                            <option value="{{ ay.id }}">{{ ay.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12 text-end mt-2">
+                        <button type="submit" class="btn btn-sm btn-primary">Add Semester</button>
+                    </div>
+                </form>
+                <hr>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for s in semesters %}
+                    <span class="badge bg-light text-dark border p-2">{{ s.name }} ({{ s.academic_year.name }})</span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Course & Add Class -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Add Course</div>
+            <div class="card-body">
+                <form method="POST" class="row g-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="entity" value="course">
+                    <div class="col-md-4"><input type="text" name="code" class="form-control" placeholder="Code (BCA)" required></div>
+                    <div class="col-md-8"><input type="text" name="name" class="form-control" placeholder="Course Name" required></div>
+                    <div class="col-md-8">
+                        <select name="department_id" class="form-select" required>
+                            {% for d in departments %}
+                            <option value="{{ d.id }}">{{ d.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4"><input type="number" name="duration_years" class="form-control" value="3" min="1" max="6"></div>
+                    <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-primary">Add Course</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Add Class</div>
+            <div class="card-body">
+                <form method="POST" class="row g-2">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="entity" value="classroom">
+                    <div class="col-md-8"><input type="text" name="name" class="form-control" placeholder="Class Name (e.g. BCA Year 1)" required></div>
+                    <div class="col-md-4"><input type="text" name="section" class="form-control" value="A" placeholder="Section" required></div>
+                    <div class="col-md-4">
+                        <select name="course_id" class="form-select" required>
+                            {% for c in courses %}<option value="{{ c.id }}">{{ c.code }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <select name="semester_id" class="form-select" required>
+                            {% for s in semesters %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <select name="academic_year_id" class="form-select" required>
+                            {% for ay in academic_years %}<option value="{{ ay.id }}">{{ ay.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12 text-end"><button type="submit" class="btn btn-sm btn-primary">Add Class</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Tables -->
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Courses</div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Code</th><th>Name</th><th>Department</th>{% if current_user.is_admin %}<th></th>{% endif %}</tr></thead>
+                    <tbody>
+                        {% for c in courses %}
+                        <tr>
+                            <td><span class="badge bg-primary-subtle text-primary">{{ c.code }}</span></td>
+                            <td class="fw-medium">{{ c.name }}</td>
+                            <td class="small text-muted">{{ c.department.code if c.department else '-' }}</td>
+                            {% if current_user.is_admin %}
+                            <td class="text-end">
+                                <form method="POST" action="{{ url_for('academics.delete_course', course_id=c.id) }}" onsubmit="return confirm('Delete course?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">Classes</div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead><tr><th>Class</th><th>Course</th><th>Semester</th><th>Students</th>{% if current_user.is_admin %}<th></th>{% endif %}</tr></thead>
+                    <tbody>
+                        {% for cls in classes %}
+                        <tr>
+                            <td class="fw-medium">{{ cls.name }} ({{ cls.section }})</td>
+                            <td class="small">{{ cls.course.code }}</td>
+                            <td class="small">{{ cls.semester.name }}</td>
+                            <td>{{ cls.students|length }}</td>
+                            {% if current_user.is_admin %}
+                            <td class="text-end">
+                                <form method="POST" action="{{ url_for('academics.delete_class', class_id=cls.id) }}" onsubmit="return confirm('Delete class?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
