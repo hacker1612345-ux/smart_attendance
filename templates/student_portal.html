@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Student Portal{% endblock %}
+{% block page_title %}My Attendance Portal{% endblock %}
+
+{% block content %}
+{% if not student %}
+<div class="alert alert-warning">No student record is linked to this login account.</div>
+{% else %}
+<div class="row g-4 mb-4">
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="rounded bg-dark text-white d-flex align-items-center justify-content-center fw-bold fs-4" style="width: 56px; height: 56px;">
+                        {{ student.full_name[0]|upper }}
+                    </div>
+                    <div>
+                        <h5 class="fw-bold mb-0">{{ student.full_name }}</h5>
+                        <div class="small text-muted font-mono">{{ student.student_id }} &bull; Roll: {{ student.roll_number }}</div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <span class="badge bg-{{ overall.badge }} px-3 py-2 font-mono">{{ overall.status }} ({{ overall.percentage }}%)</span>
+                </div>
+                <div class="border-top pt-3 small">
+                    <div class="d-flex justify-content-between py-1"><span class="text-muted">Course:</span> <span class="fw-medium">{{ student.course.name if student.course else '-' }}</span></div>
+                    <div class="d-flex justify-content-between py-1"><span class="text-muted">Class:</span> <span class="fw-medium">{{ student.classroom.name ~ ' (' ~ student.classroom.section ~ ')' if student.classroom else '-' }}</span></div>
+                    <div class="d-flex justify-content-between py-1"><span class="text-muted">Semester:</span> <span class="fw-medium">{{ student.semester.name if student.semester else '-' }}</span></div>
+                    <div class="d-flex justify-content-between py-1"><span class="text-muted">Email:</span> <span class="fw-medium">{{ student.email or '-' }}</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+                <div class="card kpi-card p-3">
+                    <div class="kpi-label mb-1">Conducted</div>
+                    <div class="kpi-value">{{ overall.total_classes }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card kpi-card kpi-success p-3">
+                    <div class="kpi-label mb-1">Present</div>
+                    <div class="kpi-value text-success">{{ overall.present_classes }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card kpi-card kpi-danger p-3">
+                    <div class="kpi-label mb-1">Absent</div>
+                    <div class="kpi-value text-danger">{{ overall.absent_classes }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card kpi-card kpi-warning p-3">
+                    <div class="kpi-label mb-1">Need (75%)</div>
+                    <div class="kpi-value" style="color: var(--amber-700);">+{{ overall.classes_needed }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Subject-wise Attendance Breakdown</div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Subject</th>
+                            <th>Conducted</th>
+                            <th>Present</th>
+                            <th>Absent</th>
+                            <th>Percentage</th>
+                            <th>Status</th>
+                            <th>Need (75%)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in subject_breakdown %}
+                        <tr>
+                            <td><span class="font-mono fw-semibold">{{ item.subject.code }}</span> &mdash; {{ item.subject.name }}</td>
+                            <td class="font-mono">{{ item.total_classes }}</td>
+                            <td class="font-mono text-success fw-semibold">{{ item.present_classes }}</td>
+                            <td class="font-mono text-danger">{{ item.absent_classes }}</td>
+                            <td class="font-mono fw-bold">{{ item.percentage }}%</td>
+                            <td><span class="badge bg-{{ item.badge }}">{{ item.status }}</span></td>
+                            <td class="font-mono">{% if item.classes_needed > 0 %}+{{ item.classes_needed }}{% else %}-{% endif %}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="7" class="text-center text-muted py-3">No subjects found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">Recent Attendance History</div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Subject</th>
+                    <th>Topic</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rec, sess in history %}
+                <tr>
+                    <td class="font-mono">{{ sess.session_date.strftime('%Y-%m-%d') }}</td>
+                    <td>{{ sess.subject.code }} - {{ sess.subject.name }}</td>
+                    <td class="small text-muted">{{ sess.topic or '-' }}</td>
+                    <td>
+                        {% if rec.status == 'Present' %}
+                        <span class="badge bg-success-subtle text-success">Present</span>
+                        {% elif rec.status == 'Absent' %}
+                        <span class="badge bg-danger-subtle text-danger">Absent</span>
+                        {% else %}
+                        <span class="badge bg-warning-subtle text-warning">Leave</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="text-center text-muted py-3">No attendance records yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
