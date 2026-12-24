@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Low Attendance Alerts{% endblock %}
+{% block page_title %}Low Attendance Alert System{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card border-start border-4 border-warning p-3">
+            <div class="text-muted small">Total Below {{ thresholds.min_eligibility_percent|int }}%</div>
+            <div class="fs-3 fw-bold text-warning">{{ records|length }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-start border-4 border-danger p-3">
+            <div class="text-muted small">Critical (&lt;{{ thresholds.critical_attendance_percent|int }}%)</div>
+            <div class="fs-3 fw-bold text-danger">{{ critical_count }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-start border-4 border-info p-3 d-flex flex-row justify-content-between align-items-center">
+            <div>
+                <div class="text-muted small">Export Alert Report</div>
+                <div class="small fw-medium">Download PDF or Excel</div>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('reports.export', report_type='low_attendance', format='pdf', class_id=filters.class_id or '', subject_id=filters.subject_id or '') }}" class="btn btn-sm btn-danger">
+                    <i class="bi bi-file-pdf"></i> PDF
+                </a>
+                <a href="{{ url_for('reports.export', report_type='low_attendance', format='excel', class_id=filters.class_id or '', subject_id=filters.subject_id or '') }}" class="btn btn-sm btn-success">
+                    <i class="bi bi-file-excel"></i> Excel
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form method="GET" class="row g-2 mb-3 align-items-end">
+            <div class="col-md-3">
+                <input type="text" name="search" class="form-control form-control-sm" placeholder="Search student..." value="{{ filters.search or '' }}">
+            </div>
+            <div class="col-md-3">
+                <select name="class_id" class="form-select form-select-sm">
+                    <option value="">All Classes</option>
+                    {% for cls in classes %}
+                    <option value="{{ cls.id }}" {% if filters.class_id == cls.id %}selected{% endif %}>{{ cls.name }} ({{ cls.section }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="subject_id" class="form-select form-select-sm">
+                    <option value="">Overall (All Subjects)</option>
+                    {% for subj in subjects %}
+                    <option value="{{ subj.id }}" {% if filters.subject_id == subj.id %}selected{% endif %}>{{ subj.code }} - {{ subj.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select name="level" class="form-select form-select-sm">
+                    <option value="all" {% if filters.level == 'all' %}selected{% endif %}>All Below {{ thresholds.min_eligibility_percent|int }}%</option>
+                    <option value="critical" {% if filters.level == 'critical' %}selected{% endif %}>Critical Only (&lt;{{ thresholds.critical_attendance_percent|int }}%)</option>
+                </select>
+            </div>
+            <div class="col-md-1">
+                <button type="submit" class="btn btn-primary btn-sm w-100">Filter</button>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Roll No</th>
+                        <th>Student</th>
+                        <th>Class</th>
+                        <th>Conducted</th>
+                        <th>Present</th>
+                        <th>Percentage</th>
+                        <th>Alert Level</th>
+                        <th>Additional Classes Needed</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in records %}
+                    <tr class="{% if r.level == 'critical' %}table-danger{% endif %}">
+                        <td class="fw-semibold">{{ r.student.roll_number }}</td>
+                        <td>
+                            <a href="{{ url_for('students.profile', id=r.student.id) }}" class="fw-semibold text-decoration-none">
+                                {{ r.student.full_name }}
+                            </a>
+                            <div class="small text-muted">{{ r.student.email or r.student.mobile_number or '' }}</div>
+                        </td>
+                        <td class="small">{{ r.student.classroom.name if r.student.classroom else '-' }}</td>
+                        <td>{{ r.total_classes }}</td>
+                        <td>{{ r.present_classes }}</td>
+                        <td class="fw-bold">{{ r.percentage }}%</td>
+                        <td><span class="badge bg-{{ r.badge }}">{{ r.status }}</span></td>
+                        <td class="fw-bold text-dark">Attend {{ r.classes_needed }} consecutive classes</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="8" class="text-center text-muted py-4">Great news! No students are below the attendance threshold.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
