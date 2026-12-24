@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard Overview{% endblock %}
+
+{% block content %}
+<!-- Quick Actions Glass Bar -->
+<div class="card mb-4">
+    <div class="card-body py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="fw-bold text-dark">
+            Welcome back, <span class="text-primary">{{ current_user.full_name }}</span>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('attendance.mark_attendance') }}" class="btn btn-primary btn-sm">
+                <i class="bi bi-check2-square me-1"></i> Mark Attendance
+            </a>
+            {% if current_user.is_admin %}
+            <a href="{{ url_for('students.add_student') }}" class="btn btn-success btn-sm">
+                <i class="bi bi-person-plus-fill me-1"></i> Add Student
+            </a>
+            {% endif %}
+            <a href="{{ url_for('attendance.percentage_checker') }}" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-percent me-1"></i> Check Percentage
+            </a>
+            <a href="{{ url_for('reports.index') }}" class="btn btn-outline-dark btn-sm">
+                <i class="bi bi-file-earmark-arrow-down-fill me-1"></i> Generate Report
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Colorful Gradient Summary KPIs -->
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+        <div class="card kpi-card kpi-blue h-100">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="kpi-label mb-1">Total Students</div>
+                    <div class="kpi-value">{{ data.cards.total_students }}</div>
+                </div>
+                <i class="bi bi-people-fill fs-1 opacity-50"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card kpi-card kpi-violet h-100">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="kpi-label mb-1">Total Teachers</div>
+                    <div class="kpi-value">{{ data.cards.total_teachers }}</div>
+                </div>
+                <i class="bi bi-person-badge-fill fs-1 opacity-50"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card kpi-card kpi-teal h-100">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="kpi-label mb-1">Total Classes</div>
+                    <div class="kpi-value">{{ data.cards.total_classes }}</div>
+                </div>
+                <i class="bi bi-building-fill fs-1 opacity-50"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card kpi-card kpi-indigo h-100">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="kpi-label mb-1">Total Subjects</div>
+                    <div class="kpi-value">{{ data.cards.total_subjects }}</div>
+                </div>
+                <i class="bi bi-book-fill fs-1 opacity-50"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card kpi-card kpi-emerald h-100">
+            <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="kpi-label mb-1">Today's Present Students</div>
+                    <div class="kpi-value">{{ data.cards.today_present }}</div>
+                </div>
+                <i class="bi bi-person-check-fill fs-1 opacity-50"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card kpi-card kpi-rose h-100">
+            <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="kpi-label mb-1">Today's Absent Students</div>
+                    <div class="kpi-value">{{ data.cards.today_absent }}</div>
+                </div>
+                <i class="bi bi-person-x-fill fs-1 opacity-50"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card kpi-card kpi-amber h-100">
+            <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="kpi-label mb-1">Students Below {{ data.min_eligibility_percent|int }}%</div>
+                    <div class="kpi-value">{{ data.cards.below_75_count }}</div>
+                </div>
+                <a href="{{ url_for('attendance.low_attendance') }}" class="text-white text-decoration-none" title="View Low Attendance">
+                    <i class="bi bi-exclamation-triangle-fill fs-1 opacity-75"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Dashboard Charts -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-graph-up-arrow me-2 text-primary"></i>Monthly Attendance Overview</span>
+                <button type="button" class="btn btn-sm btn-primary" onclick="explainDashboardChart('monthly_overview', 'Monthly Attendance Overview')">
+                    <i class="bi bi-bar-chart-line me-1"></i> Explain This Chart
+                </button>
+            </div>
+            <div class="card-body">
+                <canvas id="trendChart" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-pie-chart-fill me-2 text-success"></i>Present vs Absent</span>
+                <button type="button" class="btn btn-sm btn-primary" onclick="explainDashboardChart('present_vs_absent', 'Present vs Absent Statistics')">
+                    <i class="bi bi-bar-chart-line me-1"></i> Explain
+                </button>
+            </div>
+            <div class="card-body d-flex align-items-center justify-content-center">
+                <canvas id="presentAbsentChart" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-bar-chart-fill me-2 text-indigo"></i>Class-wise Attendance Comparison (%)</span>
+                <button type="button" class="btn btn-sm btn-primary" onclick="explainDashboardChart('class_comparison', 'Class-wise Attendance Comparison')">
+                    <i class="bi bi-bar-chart-line me-1"></i> Explain This Chart
+                </button>
+            </div>
+            <div class="card-body">
+                <canvas id="classComparisonChart" height="140"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-diagram-3-fill me-2 text-warning"></i>Attendance Percentage Distribution</span>
+                <button type="button" class="btn btn-sm btn-primary" onclick="explainDashboardChart('percentage_distribution', 'Attendance Percentage Distribution')">
+                    <i class="bi bi-bar-chart-line me-1"></i> Explain This Chart
+                </button>
+            </div>
+            <div class="card-body">
+                <canvas id="distributionChart" height="140"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Activity, Low Attendance Alerts & Recent Students -->
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>Low Attendance Alerts</span>
+                <a href="{{ url_for('attendance.low_attendance') }}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Class</th>
+                            <th>%</th>
+                            <th>Need</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in data.low_attendance_alerts %}
+                        <tr>
+                            <td>
+                                <a href="{{ url_for('students.profile', id=item.student.id) }}" class="fw-bold text-decoration-none text-primary">
+                                    {{ item.student.full_name }}
+                                </a>
+                                <div class="small text-muted font-mono">{{ item.student.roll_number }}</div>
+                            </td>
+                            <td class="small">{{ item.student.classroom.name if item.student.classroom else '-' }}</td>
+                            <td>
+                                <span class="badge bg-{{ item.badge }} font-mono">{{ item.percentage }}%</span>
+                            </td>
+                            <td class="small fw-bold font-mono text-danger">+{{ item.classes_needed }} cls</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center text-muted py-4">No low attendance alerts.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-clock-history text-primary me-2"></i>Recent Attendance Activity</span>
+                <a href="{{ url_for('attendance.history') }}" class="btn btn-sm btn-outline-primary">History</a>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for item in data.recent_sessions %}
+                <div class="list-group-item">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="fw-bold small">{{ item.session.subject.name }}</div>
+                            <div class="text-muted small">
+                                {{ item.session.classroom.name }} &bull; {{ item.session.session_date.strftime('%b %d, %Y') }}
+                            </div>
+                        </div>
+                        <div class="text-end font-mono">
+                            <span class="badge bg-success">{{ item.present }} P</span>
+                            <span class="badge bg-danger">{{ item.absent }} A</span>
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <div class="p-4 text-center text-muted small">No recent attendance sessions.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-3">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-person-plus-fill text-success me-2"></i>Recent Students</span>
+                <a href="{{ url_for('students.list_students') }}" class="btn btn-sm btn-outline-primary">All</a>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for stu in data.recent_students %}
+                <a href="{{ url_for('students.profile', id=stu.id) }}" class="list-group-item list-group-item-action">
+                    <div class="fw-bold small text-primary">{{ stu.full_name }}</div>
+                    <div class="text-muted font-mono" style="font-size: 0.75rem;">{{ stu.roll_number }} &bull; {{ stu.classroom.name if stu.classroom else 'Unassigned' }}</div>
+                </a>
+                {% else %}
+                <div class="p-4 text-center text-muted small">No students added yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const chartData = {{ data.charts|tojson }};
+
+new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: {
+        labels: chartData.trend_labels,
+        datasets: [
+            {
+                label: 'Present',
+                data: chartData.trend_present,
+                borderColor: '#10b981',
+                backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.32
+            },
+            {
+                label: 'Absent',
+                data: chartData.trend_absent,
+                borderColor: '#ef4444',
+                backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.32
+            }
+        ]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } }
+});
+
+new Chart(document.getElementById('presentAbsentChart'), {
+    type: 'doughnut',
+    data: {
+        labels: ['Present', 'Absent', 'Leave'],
+        datasets: [{
+            data: [chartData.overall_present, chartData.overall_absent, chartData.overall_leave],
+            backgroundColor: ['#10b981', '#ef4444', '#f59e0b'],
+            borderWidth: 0
+        }]
+    },
+    options: { responsive: true, cutout: '64%', plugins: { legend: { position: 'bottom' } } }
+});
+
+new Chart(document.getElementById('classComparisonChart'), {
+    type: 'bar',
+    data: {
+        labels: chartData.class_labels,
+        datasets: [{
+            label: 'Avg Attendance %',
+            data: chartData.class_percentages,
+            backgroundColor: ['#2563eb', '#7c3aed', '#0d9488', '#f59e0b'],
+            borderRadius: 6
+        }]
+    },
+    options: { responsive: true, scales: { y: { beginAtZero: true, max: 100 } }, plugins: { legend: { display: false } } }
+});
+
+new Chart(document.getElementById('distributionChart'), {
+    type: 'bar',
+    data: {
+        labels: chartData.dist_labels,
+        datasets: [{
+            label: 'Students',
+            data: chartData.dist_values,
+            backgroundColor: ['#ef4444', '#f59e0b', '#2563eb', '#10b981'],
+            borderRadius: 6
+        }]
+    },
+    options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }, plugins: { legend: { display: false } } }
+});
+</script>
+{% endblock %}
