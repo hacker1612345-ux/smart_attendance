@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Portal Sign In{% endblock %}
+
+{% block auth_content %}
+<div class="login-hero-bg">
+    <div class="login-card-wrap">
+        <div class="login-left-accent">
+            <div>
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="campus-brand-badge" style="width: 48px; height: 48px; font-size: 1.5rem;">
+                        <i class="bi bi-mortarboard-fill"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold fs-5 text-white">{{ institution_name }}</div>
+                        <div class="small fw-semibold" style="color: #fde047;">Campus Attendance Portal</div>
+                    </div>
+                </div>
+                <h2 class="display-6 fw-bold-heading text-white mb-3">
+                    Smart Attendance &amp; 75% Eligibility Hub
+                </h2>
+                <p class="mb-0" style="color: #dbeafe; font-weight: 500;">
+                    Real-time attendance tracking, automated eligibility alerts, PDF &amp; Excel reporting, and SmartAttend AI assistance for Administrators, Faculty, and Students.
+                </p>
+            </div>
+            <div class="pt-4 border-top" style="border-color: rgba(255,255,255,0.2) !important;">
+                <div class="d-flex flex-wrap gap-2">
+                    <span class="badge bg-white text-primary px-3 py-2 fw-bold">Live Analytics</span>
+                    <span class="badge bg-warning text-dark px-3 py-2 fw-bold">75% Alerts</span>
+                    <span class="badge bg-success text-white px-3 py-2 fw-bold">SmartAttend AI</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-4 p-sm-5 bg-white">
+            <div class="mb-4">
+                <span class="badge bg-primary-subtle text-primary fw-bold mb-2">PORTAL LOGIN</span>
+                <h3 class="fw-bold-heading mb-1">Welcome Back</h3>
+                <p class="text-muted small mb-0">Sign in with your institutional credentials.</p>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show py-2 small fw-semibold" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('auth.login') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="mb-3">
+                    <label class="form-label fw-bold small">Username or Email</label>
+                    <input type="text" id="loginUser" name="username" class="form-control fw-semibold" placeholder="Enter username or email" required autofocus>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold small">Password</label>
+                    <input type="password" id="loginPass" name="password" class="form-control fw-semibold" placeholder="Enter password" required>
+                </div>
+                <div class="form-check mb-4">
+                    <input class="form-check-input" type="checkbox" name="remember" id="rememberCheck">
+                    <label class="form-check-label small fw-semibold text-muted" for="rememberCheck">Keep me signed in</label>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2 fs-6">
+                    Sign In <i class="bi bi-arrow-right-circle-fill ms-1"></i>
+                </button>
+            </form>
+
+            <div class="mt-4 pt-3 border-top">
+                <div class="small fw-bold text-muted mb-2">Quick Demo Accounts:</div>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-primary flex-fill" onclick="fillDemo('admin', 'admin123')">Admin</button>
+                    <button type="button" class="btn btn-sm btn-outline-success flex-fill" onclick="fillDemo('prof.deshmukh', 'teacher123')">Faculty</button>
+                    <button type="button" class="btn btn-sm btn-outline-warning flex-fill text-dark" onclick="fillDemo('stu.ishaan', 'student123')">Student</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+function fillDemo(u, p) {
+    document.getElementById('loginUser').value = u;
+    document.getElementById('loginPass').value = p;
+}
+</script>
+{% endblock %}
