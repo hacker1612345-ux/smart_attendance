@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }}{% endblock %}
+{% block page_title %}Student Attendance Profile{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                {% if student.photo_filename %}
+                <img src="{{ url_for('static', filename='uploads/students/' + student.photo_filename) }}" alt="Photo" class="rounded-circle mb-3 object-fit-cover" style="width: 96px; height: 96px;">
+                {% else %}
+                <div class="rounded-circle bg-primary-subtle text-primary d-inline-flex align-items-center justify-content-center fw-bold fs-2 mb-3" style="width: 88px; height: 88px;">
+                    {{ student.full_name[0]|upper }}
+                </div>
+                {% endif %}
+                <h5 class="fw-bold mb-1">{{ student.full_name }}</h5>
+                <div class="text-muted small mb-2">{{ student.student_id }} &bull; Roll: {{ student.roll_number }}</div>
+                <span class="badge bg-{{ overall.badge }} px-3 py-2 mb-3">{{ overall.status }} ({{ overall.percentage }}%)</span>
+
+                <div class="text-start border-top pt-3 small">
+                    <div class="d-flex justify-content-between py-1"><span class="text-muted">Course:</span> <span class="fw-medium">{{ student.course.name if student.course else '-' }}</span></div>
+                    <div class="d-flex justify-content-between py-1"><span class="text-muted">Class:</span> <span class="fw-medium">{{ student.classroom.name ~ ' (' ~ student.classroom.section ~ ')' if student.classroom else '-' }}</span></div>
+                    <div class="d-flex justify-content-between py-1"><span class="text-muted">Semester:</span> <span class="fw-medium">{{ student.semester.name if student.semester else '-' }}</span></div>
+                    <div class="d-flex justify-content-between py-1"><span class="text-muted">Email:</span> <span class="fw-medium">{{ student.email or '-' }}</span></div>
+                    <div class="d-flex justify-content-between py-1"><span class="text-muted">Mobile:</span> <span class="fw-medium">{{ student.mobile_number or '-' }}</span></div>
+                </div>
+                {% if current_user.is_admin %}
+                <div class="mt-3">
+                    <a href="{{ url_for('students.edit_student', id=student.id) }}" class="btn btn-sm btn-outline-primary w-100">
+                        <i class="bi bi-pencil me-1"></i> Edit Profile
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+                <div class="card text-center p-3">
+                    <div class="text-muted small">Total Classes</div>
+                    <div class="fs-4 fw-bold">{{ overall.total_classes }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card text-center p-3">
+                    <div class="text-muted small">Present</div>
+                    <div class="fs-4 fw-bold text-success">{{ overall.present_classes }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card text-center p-3">
+                    <div class="text-muted small">Absent</div>
+                    <div class="fs-4 fw-bold text-danger">{{ overall.absent_classes }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card text-center p-3">
+                    <div class="text-muted small">Classes Needed (75%)</div>
+                    <div class="fs-4 fw-bold text-warning">{{ overall.classes_needed }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header">Subject-wise Attendance Breakdown</div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Subject</th>
+                            <th>Conducted</th>
+                            <th>Present</th>
+                            <th>Absent</th>
+                            <th>Percentage</th>
+                            <th>Status</th>
+                            <th>Need (75%)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in subject_breakdown %}
+                        <tr>
+                            <td><span class="fw-medium">{{ item.subject.code }}</span> - {{ item.subject.name }}</td>
+                            <td>{{ item.total_classes }}</td>
+                            <td class="text-success fw-semibold">{{ item.present_classes }}</td>
+                            <td class="text-danger">{{ item.absent_classes }}</td>
+                            <td class="fw-bold">{{ item.percentage }}%</td>
+                            <td><span class="badge bg-{{ item.badge }}">{{ item.status }}</span></td>
+                            <td>{% if item.classes_needed > 0 %}+{{ item.classes_needed }}{% else %}-{% endif %}</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="7" class="text-center text-muted py-3">No subjects found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Recent Attendance History</div>
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Subject</th>
+                            <th>Topic</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rec, sess in history %}
+                        <tr>
+                            <td>{{ sess.session_date.strftime('%Y-%m-%d') }}</td>
+                            <td>{{ sess.subject.code }} - {{ sess.subject.name }}</td>
+                            <td class="small text-muted">{{ sess.topic or '-' }}</td>
+                            <td>
+                                {% if rec.status == 'Present' %}
+                                <span class="badge bg-success-subtle text-success">Present</span>
+                                {% elif rec.status == 'Absent' %}
+                                <span class="badge bg-danger-subtle text-danger">Absent</span>
+                                {% else %}
+                                <span class="badge bg-warning-subtle text-warning">Leave</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="4" class="text-center text-muted py-3">No attendance records yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
