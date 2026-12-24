@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Departments{% endblock %}
+{% block page_title %}Department Management{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    {% if current_user.is_admin %}
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">Add / Update Department</div>
+            <div class="card-body">
+                <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="dept_id" id="dept_id">
+                    <div class="mb-3">
+                        <label class="form-label">Department Code *</label>
+                        <input type="text" name="code" id="dept_code" class="form-control" placeholder="e.g. CSE" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Department Name *</label>
+                        <input type="text" name="name" id="dept_name" class="form-control" placeholder="e.g. Computer Science" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea name="description" id="dept_desc" class="form-control" rows="2"></textarea>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">Save Department</button>
+                        <button type="button" class="btn btn-light" onclick="resetDeptForm()">Reset</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="{{ 'col-lg-8' if current_user.is_admin else 'col-12' }}">
+        <div class="card">
+            <div class="card-header">All Departments</div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Name</th>
+                            <th>Courses</th>
+                            <th>Students</th>
+                            {% if current_user.is_admin %}<th class="text-end">Actions</th>{% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for d in departments %}
+                        <tr>
+                            <td><span class="badge bg-primary-subtle text-primary">{{ d.code }}</span></td>
+                            <td>
+                                <div class="fw-semibold">{{ d.name }}</div>
+                                <small class="text-muted">{{ d.description or '' }}</small>
+                            </td>
+                            <td>{{ d.courses|length }}</td>
+                            <td>{{ d.students|length }}</td>
+                            {% if current_user.is_admin %}
+                            <td class="text-end">
+                                <button type="button" class="btn btn-sm btn-outline-primary"
+                                    onclick="editDept('{{ d.id }}', '{{ d.code }}', '{{ d.name }}', '{{ d.description or '' }}')">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <form method="POST" action="{{ url_for('academics.delete_department', dept_id=d.id) }}" class="d-inline" onsubmit="return confirm('Delete department {{ d.name }}?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                            {% endif %}
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" class="text-center text-muted py-4">No departments added yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function editDept(id, code, name, desc) {
+    document.getElementById('dept_id').value = id;
+    document.getElementById('dept_code').value = code;
+    document.getElementById('dept_name').value = name;
+    document.getElementById('dept_desc').value = desc;
+}
+function resetDeptForm() {
+    document.getElementById('dept_id').value = '';
+    document.getElementById('dept_code').value = '';
+    document.getElementById('dept_name').value = '';
+    document.getElementById('dept_desc').value = '';
+}
+</script>
+{% endblock %}
