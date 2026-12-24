@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Student' if student else 'Add Student' }}{% endblock %}
+{% block page_title %}{{ 'Edit Student' if student else 'Add New Student' }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Student Information</span>
+        <a href="{{ url_for('students.list_students') }}" class="btn btn-sm btn-outline-secondary">Back to List</a>
+    </div>
+    <div class="card-body">
+        <form method="POST" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Student ID *</label>
+                    <input type="text" name="student_id" class="form-control" value="{{ student.student_id if student else '' }}" placeholder="e.g. STU2025015" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Roll Number *</label>
+                    <input type="text" name="roll_number" class="form-control" value="{{ student.roll_number if student else '' }}" placeholder="e.g. CS09" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Full Name *</label>
+                    <input type="text" name="full_name" class="form-control" value="{{ student.full_name if student else '' }}" required>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Gender</label>
+                    <select name="gender" class="form-select">
+                        {% for g in ['Male', 'Female', 'Other'] %}
+                        <option value="{{ g }}" {% if student and student.gender == g %}selected{% endif %}>{{ g }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Date of Birth</label>
+                    <input type="date" name="date_of_birth" class="form-control" value="{{ student.date_of_birth.strftime('%Y-%m-%d') if student and student.date_of_birth else '' }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Email Address</label>
+                    <input type="email" name="email" class="form-control" value="{{ student.email if student and student.email else '' }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Mobile Number</label>
+                    <input type="text" name="mobile_number" class="form-control" value="{{ student.mobile_number if student and student.mobile_number else '' }}">
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Department</label>
+                    <select name="department_id" class="form-select">
+                        {% for d in departments %}
+                        <option value="{{ d.id }}" {% if student and student.department_id == d.id %}selected{% endif %}>{{ d.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Course *</label>
+                    <select name="course_id" class="form-select" required>
+                        {% for c in courses %}
+                        <option value="{{ c.id }}" {% if student and student.course_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Class *</label>
+                    <select name="class_id" class="form-select" required>
+                        {% for cls in classes %}
+                        <option value="{{ cls.id }}" {% if student and student.class_id == cls.id %}selected{% endif %}>{{ cls.name }} ({{ cls.section }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Semester</label>
+                    <select name="semester_id" class="form-select">
+                        {% for sem in semesters %}
+                        <option value="{{ sem.id }}" {% if student and student.semester_id == sem.id %}selected{% endif %}>{{ sem.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Academic Year</label>
+                    <select name="academic_year_id" class="form-select">
+                        {% for ay in academic_years %}
+                        <option value="{{ ay.id }}" {% if student and student.academic_year_id == ay.id %}selected{% endif %}>{{ ay.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Admission Date</label>
+                    <input type="date" name="admission_date" class="form-control" value="{{ student.admission_date.strftime('%Y-%m-%d') if student and student.admission_date else '' }}">
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Student Photo (optional)</label>
+                    <input type="file" name="photo" class="form-control" accept="image/*">
+                </div>
+            </div>
+
+            <div class="mt-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-1"></i> {{ 'Update Student' if student else 'Save Student' }}
+                </button>
+                <a href="{{ url_for('students.list_students') }}" class="btn btn-light">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
